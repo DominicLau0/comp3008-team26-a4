@@ -14,6 +14,8 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select"
 
+import { createClient } from "@/lib/supabase/server";
+
 import {
   Dialog,
   DialogContent,
@@ -50,13 +52,12 @@ const category = [
 ]
 
 const amenities = [
-  { label: "Select a fruit", value: null },
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
 ]
 
 const capacity = [
-  { label: "All Spaces (not seats)", value: null },
+  { label: "All Spaces (not seats)", value: "all" },
   { label: "Single Study", value: "single" },
   { label: "Group Study", value: "group" },
 ]
@@ -76,6 +77,10 @@ const rooms: Room[] = [
     { id: "5", roomNumber: "504", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
     { id: "6", roomNumber: "505", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
     { id: "7", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
+    { id: "8", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
+    { id: "9", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
+    { id: "10", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
+    { id: "11", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
 ]
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

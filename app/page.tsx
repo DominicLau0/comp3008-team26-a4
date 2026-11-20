@@ -14,7 +14,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select"
 
-import { createClient } from "@/lib/supabase/server";
+import { supabase } from '@/lib/client'
 
 import {
   Dialog,
@@ -37,7 +37,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
-import { Table } from "@/components/timetable/table"
+import { TimeTable } from "@/components/timetable/timetable"
 
 const location = [
   { label: "Library Study Rooms", value: "library" },
@@ -92,9 +92,26 @@ const months = [
 export default function Home() {
     const [open, setOpen] = useState(false)
     const [date, setDate] = useState<Date | undefined>(undefined)
+    const [roomList, setRoomList] = useState<Room[]>(rooms)
 
     useEffect(()=>{
         setDate(new Date())
+
+        const fetchRooms = async () => {
+            const { data, error } = await supabase
+                .from("room")
+                .select("*")
+
+            if (error) {
+                console.error("Could not pull room data from database:", error)
+                return
+            }
+
+            if (data) {
+                setRoomList(data)
+            }
+        }
+        fetchRooms()
     }, [])
 
     const formattedDate = date
@@ -190,7 +207,7 @@ export default function Home() {
                 <Button>Submit</Button>
                 <Button className="bg-red-300 hover:bg-red-400" variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <Table rooms={rooms}/>
+            <TimeTable rooms={rooms}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-md bg-[#1BBF00] inline-block" />

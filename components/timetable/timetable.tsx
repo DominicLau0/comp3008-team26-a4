@@ -17,13 +17,13 @@ import {
 
 export interface Room {
     id: string;
-    roomNumber: string;
+    room_number: string;
     capacity: string;
     location: string;
     category: string;
-    window: boolean;
-    armrest: boolean;
-    poweroutlet: boolean;
+    has_window: boolean;
+    has_armrests: boolean;
+    has_power: boolean;
     floor: Number;
     capacity_number: string;
 }
@@ -109,7 +109,7 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                                         floorRooms?.map((room) => (
                                             <TableRow key={room.id}>
                                                 <TableCell className="sticky left-0 z-10 border-r bg-white font-medium">
-                                                    <div>{room.roomNumber}</div>
+                                                    <div>{room.room_number}</div>
                                                     <div className="text-xs text-muted-foreground">
                                                         Capacity: {room.capacity_number}
                                                     </div>
@@ -120,7 +120,7 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                                                     <button
                                                         type="button"
                                                         onClick={() => onSelectSlot?.(room, time)}
-                                                        aria-label={`Book ${room.roomNumber} at ${time}`}
+                                                        aria-label={`Book ${room.room_number} at ${time}`}
                                                         className="h-10 w-full rounded bg-emerald-100 transition-colors hover:bg-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                                     />
                                                     </TableCell>

@@ -9,6 +9,8 @@ import { FaRegTrashAlt } from "react-icons/fa";
 
 import { InfoIcon } from "lucide-react"
 
+import { Label } from "@/components/ui/label"
+
 import {
   NativeSelect,
   NativeSelectOption,
@@ -23,6 +25,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
+  DialogClose
 } from "@/components/ui/dialog"
 
 import { AlertTriangleIcon } from "lucide-react"
@@ -32,7 +36,9 @@ import {
   AlertTitle,
 } from "@/components/ui/alert"
 
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
+
+import { Input } from "@/components/ui/input"
  
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -63,18 +69,26 @@ const capacity = [
     { label: "Group Study", value: "group" },
 ]
 
-export interface Room {
+interface Room {
     id: string;
-    roomNumber: string;
+    room_number: string;
     capacity: string;
     location: string;
     category: string;
-    window: boolean;
-    armrest: boolean;
-    poweroutlet: boolean;
+    has_window: boolean;
+    has_armrests: boolean;
+    has_power: boolean;
     floor: Number;
     capacity_number: string;
 }
+
+interface BookedRoom {
+    id: string;
+    created_at: Date;
+    room_number: string;
+    start_time: Date;
+    end_time: Date;
+} 
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const months = [
@@ -85,9 +99,11 @@ const months = [
 export default function Home() {
     const [open, setOpen] = useState(false)
     const [date, setDate] = useState<Date | undefined>(undefined)
-    const [roomList, setRoomList] = useState<Room[]>()
 
-    function onSelectSlot(){
+    const [roomList, setRoomList] = useState<Room[]>()
+    const [bookedRoom, setBookedRoom] = useState<BookedRoom[]>()
+
+    function onSelectSlot(room: Room, time: string){
 
     }
 
@@ -108,7 +124,23 @@ export default function Home() {
                 setRoomList(data)
             }
         }
+
+        const fetchBookedRooms = async () => {
+            const { data, error } = await supabase
+                .from("userBookedRoom")
+                .select("*")
+
+            if (error) {
+                console.error("Could not pull booked room data from database:", error)
+                return
+            }
+
+            if (data) {
+                setBookedRoom(data)
+            }
+        }
         fetchRooms()
+        fetchBookedRooms()
     }, [])
 
     const formattedDate = date
@@ -201,7 +233,57 @@ export default function Home() {
                         </PopoverContent>
                     </Popover>
                 </Field>
-                <Button>Submit</Button>
+                <Dialog>
+                    <form>
+                        <DialogTrigger render={<Button>Submit</Button>} />
+                        <DialogContent className="sm:max-w-sm">
+                            <DialogHeader>
+                                <DialogTitle>Confirm Booking</DialogTitle>
+                                <DialogDescription>
+                                    Library Study Rooms: Terms & Conditions
+
+                                    <br></br>
+                                    <br></br>
+                                    By booking this room, I agree:
+
+                                    <br></br>
+                                    - To follow the Library Code of Conduct.
+                                    <br></br>
+                                    - That no more than the number of people indicated in the room capacity are in the room at any time
+                                    <br></br>
+                                    - To keep conversations or meetings at a modest volume, as study rooms are not soundproof.
+                                    <br></br>
+                                    - To clear the room when I leave, placing any garbage or recycling in the bins provided.
+                                    <br></br>
+                                    - Not to leave my personal belongings unattended.
+                                    <br></br>
+                                    - To cancel any bookings I don’t intend to use. 
+                                    <br></br>
+                                    <br></br>
+                                    The Library is committed to creating and maintaining a safe, positive, and productive learning environment in which all persons treat each other with respect and courtesy. Anyone who refuses to comply with the Code of Conduct may be asked to leave the Library, and may in addition have some or all of their Library privileges revoked.
+                                </DialogDescription>
+                            </DialogHeader>
+                        <FieldGroup>
+                            <Field>
+                                <Label htmlFor="name-1">Room</Label>
+                                <Input id="name-1" name="name" defaultValue="Room Number" />
+                            </Field>
+                            <Field>
+                                <Label htmlFor="username-1">From</Label>
+                                <Input id="username-1" name="username" defaultValue="From Time" />
+                            </Field>
+                            <Field>
+                                <Label htmlFor="username-1">To</Label>
+                                <Input id="username-1" name="username" defaultValue="To Time" />
+                            </Field>
+                        </FieldGroup>
+                        <DialogFooter>
+                            <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                            <Button type="submit">Confirm Booking</Button>
+                        </DialogFooter>
+                        </DialogContent>
+                    </form>
+                </Dialog>
                 <Button className="bg-red-300 hover:bg-red-400" variant="outline"><FaRegTrashAlt/></Button>
             </div>
             <TimeTable rooms={roomList} onSelectSlot={onSelectSlot}/>

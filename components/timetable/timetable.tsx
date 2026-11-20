@@ -16,10 +16,16 @@ import {
 } from "@/components/ui/table"
 
 export interface Room {
-  id: string;
-  roomNumber: string;
-  capacity: number;
-  floorGroup: string;
+    id: string;
+    roomNumber: string;
+    capacity: string;
+    location: string;
+    category: string;
+    window: boolean;
+    armrest: boolean;
+    poweroutlet: boolean;
+    floor: Number;
+    capacity_number: string;
 }
 
 interface TableData{
@@ -32,22 +38,22 @@ const available_time = ["7:00am", "8:00am", "9:00am", "10:00am", "11:00am", "12:
 export function TimeTable({rooms = [], onSelectSlot}: TableData) {
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
-    const toggleGroup = (floorGroup: string) => {
+    const toggleGroup = (category: string) => {
         setOpenGroups((prev) => ({
         ...prev,
-        [floorGroup]: !(prev[floorGroup] ?? true),
+        [category]: !(prev[category] ?? true),
         }))
     }
 
     const groupedRooms = useMemo(() => {
         return Object.groupBy(
             rooms,
-            (room) => room.floorGroup || "Other Spaces"
+            (room) => room.category || "Other Spaces"
         );
     }, [rooms]);
 
     return(
-        <div className="h-120 overflow-auto rounded-md bg-white">
+        <div className="my-4 h-120 overflow-auto rounded-md bg-white">
             <table className="w-full text-sm">
                 <TableHeader className="sticky top-0 z-20 bg-slate-50">
                     <TableRow className="bg-slate-50 hover:bg-slate-50">
@@ -75,16 +81,16 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                             </TableCell>
                         </TableRow>
                     ) : (
-                        Object.entries(groupedRooms).map(([floorGroup, floorRooms]) => {
-                            const isGroupOpen = openGroups[floorGroup] ?? true
+                        Object.entries(groupedRooms).map(([category, floorRooms]) => {
+                            const isGroupOpen = openGroups[category] ?? true
 
                             return(
-                                <Fragment key={floorGroup}>
+                                <Fragment key={category}>
                                     <TableRow>
                                         <TableCell colSpan={available_time.length + 1} className="p-0">
                                         <button
                                             type="button"
-                                            onClick={() => toggleGroup(floorGroup)}
+                                            onClick={() => toggleGroup(category)}
                                             aria-expanded={isGroupOpen}
                                             className="flex w-full items-center py-3 text-left font-bold"
                                         >
@@ -94,18 +100,18 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                                                 isGroupOpen ? "rotate-0" : "-rotate-90"
                                                 }`}
                                             />
-                                            {floorGroup}
+                                            {category}
                                             </span>
                                         </button>
                                         </TableCell>
                                     </TableRow>
                                     {isGroupOpen &&
                                         floorRooms?.map((room) => (
-                                            <TableRow>
+                                            <TableRow key={room.id}>
                                                 <TableCell className="sticky left-0 z-10 border-r bg-white font-medium">
                                                     <div>{room.roomNumber}</div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        Capacity: {room.capacity}
+                                                        Capacity: {room.capacity_number}
                                                     </div>
                                                 </TableCell>
                                             

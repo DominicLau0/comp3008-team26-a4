@@ -40,48 +40,41 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { TimeTable } from "@/components/timetable/timetable"
 
 const location = [
-  { label: "Library Study Rooms", value: "library" },
-  { label: "New Sun Joy Maclaren Adaptive Technology Centre", value: "maclaren" },
-  { label: "Future Learning Lab", value: "future" },
-  { label: "View All Locations", value: "all" },
+    { label: "Library Study Rooms", value: "library" },
+    { label: "New Sun Joy Maclaren Adaptive Technology Centre", value: "maclaren" },
+    { label: "Future Learning Lab", value: "future" },
+    { label: "View All Locations", value: "all" },
 ]
 
 const category = [
-  { label: "Accessible Study Rooms", value: "accessible" },
-  { label: "Show All", value: "showall" },
+    { label: "Accessible Study Rooms", value: "accessible" },
+    { label: "Show All", value: "showall" },
 ]
 
 const amenities = [
-  { label: "Apple", value: "apple" },
-  { label: "Banana", value: "banana" },
+    { label: "Window", value: "window" },
+    { label: "Armrest", value: "armrest" },
+    { label: "Power Outlet", value: "poweroutlet" },
 ]
 
 const capacity = [
-  { label: "All Spaces (not seats)", value: "all" },
-  { label: "Single Study", value: "single" },
-  { label: "Group Study", value: "group" },
+    { label: "All Spaces (not seats)", value: "all" },
+    { label: "Single Study", value: "single" },
+    { label: "Group Study", value: "group" },
 ]
 
 export interface Room {
-  id: string;
-  roomNumber: string;
-  capacity: number;
-  floorGroup: string;
+    id: string;
+    roomNumber: string;
+    capacity: string;
+    location: string;
+    category: string;
+    window: boolean;
+    armrest: boolean;
+    poweroutlet: boolean;
+    floor: Number;
+    capacity_number: string;
 }
-
-const rooms: Room[] = [
-    { id: "1", roomNumber: "324A", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "2", roomNumber: "324B", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "3", roomNumber: "324C", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "4", roomNumber: "324D", capacity: 6, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "5", roomNumber: "504", capacity: 6, floorGroup: "Group Floor (Floor 3 or 5)" },
-    { id: "6", roomNumber: "505", capacity: 6, floorGroup: "Group Floor (Floor 3 or 5)" },
-    { id: "7", roomNumber: "561", capacity: 4, floorGroup: "test (Floor 3 or 5)" },
-    { id: "8", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "9", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "10", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
-    { id: "11", roomNumber: "561", capacity: 4, floorGroup: "Silent Floor (Floor 3 or 5)" },
-]
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const months = [
@@ -92,7 +85,7 @@ const months = [
 export default function Home() {
     const [open, setOpen] = useState(false)
     const [date, setDate] = useState<Date | undefined>(undefined)
-    const [roomList, setRoomList] = useState<Room[]>(rooms)
+    const [roomList, setRoomList] = useState<Room[]>()
 
     useEffect(()=>{
         setDate(new Date())
@@ -207,7 +200,7 @@ export default function Home() {
                 <Button>Submit</Button>
                 <Button className="bg-red-300 hover:bg-red-400" variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={rooms}/>
+            <TimeTable rooms={roomList}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-md bg-[#1BBF00] inline-block" />

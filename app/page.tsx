@@ -87,6 +87,10 @@ export default function Home() {
     const [date, setDate] = useState<Date | undefined>(undefined)
     const [roomList, setRoomList] = useState<Room[]>()
 
+    function onSelectSlot(){
+
+    }
+
     useEffect(()=>{
         setDate(new Date())
 
@@ -200,7 +204,7 @@ export default function Home() {
                 <Button>Submit</Button>
                 <Button className="bg-red-300 hover:bg-red-400" variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={roomList}/>
+            <TimeTable rooms={roomList} onSelectSlot={onSelectSlot}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-md bg-[#1BBF00] inline-block" />

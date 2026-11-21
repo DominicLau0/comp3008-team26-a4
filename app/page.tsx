@@ -89,10 +89,10 @@ interface Room {
 
 interface BookedRoom {
     id: string;
-    created_at: Date;
+    created_at: Date | string;
     room_number: string;
-    start_time: Date;
-    end_time: Date;
+    start_time: Date | string;
+    end_time: Date | string;
 }
 
 interface SelectedBooking {
@@ -271,6 +271,7 @@ export default function Home() {
 
             if (data) {
                 setRoomList(data)
+                setSelection(null);
             }
         }
 
@@ -377,6 +378,7 @@ export default function Home() {
                             captionLayout="dropdown"
                             onSelect={(date) => {
                                 setDate(date)
+                                setSelection(null)
                                 setOpen(false)
                             }}
                         />
@@ -386,7 +388,7 @@ export default function Home() {
                 <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                     <DialogTrigger render={<Button disabled={!selection}>Submit</Button>} />
                     <DialogContent className="sm:max-w-sm">
-                        <form onClick={submitTime}>
+                        <form onSubmit={submitTime}>
                             <DialogHeader>
                                 <DialogTitle>Confirm Booking</DialogTitle>
                                 <DialogDescription>
@@ -436,7 +438,7 @@ export default function Home() {
                 </Dialog>
                 <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={roomList} bookedRooms={bookedRooms} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
+            <TimeTable rooms={roomList} bookedRooms={bookedRooms} selectedDate={date} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-md bg-green-500 inline-block" />

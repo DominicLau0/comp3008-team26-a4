@@ -71,7 +71,26 @@ export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection
         );
     }, [rooms]);
 
+    // Check if a specific 1-hour room slot overlaps with any existing booking
+    const isSlotBooked = (roomNumber: string, time: string): boolean => {
+        if(!selectedDate){
+            return false;
+        }
 
+        const slotStart = convertTimeStamp(selectedDate, time).getTime();
+        const slotEnd = slotStart + 60 * 60 * 1000; // 1 hour in ms
+
+        return bookedRooms.some((booking) => {
+            if (booking.room_number !== roomNumber){
+                return false;
+            }
+
+            const bookingStart = new Date(booking.start_time).getTime();
+            const bookingEnd = new Date(booking.end_time).getTime();
+
+            return slotStart < bookingEnd && slotEnd > bookingStart;
+        });
+    };
 
     return(
         <div className="my-4 h-120 overflow-auto rounded-md bg-white">
@@ -136,15 +155,17 @@ export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection
                                                 </TableCell>
                                             
                                                 {available_time.map((time) => {
-                                                    const isSelected = selection?.room.id === room.id && selection.times.includes(time);
+                                                    const isBooked = isSlotBooked(room.room_number, time);
+                                                    const isSelected = !isBooked && selection?.room.id === room.id && selection.times.includes(time);
 
                                                     return (
                                                         <TableCell key={time} className="border-r p-1 last:border-r-0">
                                                             <button
                                                                 type="button"
+                                                                disabled={isBooked}
                                                                 onClick={() => onSelectSlot(room, time)}
                                                                 className={`h-10 w-full rounded transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 ${
-                                                                    isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
+                                                                    isBooked ? "bg-red-500 cursor-not-allowed" : isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
                                                                 }`}
                                                             />
                                                         </TableCell>

@@ -13,3 +13,6 @@ If pnpm install cannot load because running scripts is disabled on the system. F
 
 3. Run: pnpm run dev
 4. Load http://localhost:3000 on your browser
+
+
+NOTE: Requires NODE.js 20.9+. Two errors will appear if NODE.js is before version 21, the interface will still work even with those errors.

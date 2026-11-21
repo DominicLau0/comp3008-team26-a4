@@ -47,13 +47,14 @@ import { TimeTable } from "@/components/timetable/timetable"
 
 const location = [
     { label: "Library Study Rooms", value: "library" },
-    { label: "New Sun Joy Maclaren Adaptive Technology Centre", value: "maclaren" },
-    { label: "Future Learning Lab", value: "future" },
-    { label: "View All Locations", value: "all" },
+    //{ label: "New Sun Joy Maclaren Adaptive Technology Centre", value: "maclaren" },
+    //{ label: "Future Learning Lab", value: "future" },
+    //{ label: "View All Locations", value: "all" },
 ]
 
 const category = [
-    { label: "Accessible Study Rooms", value: "accessible" },
+    { label: "Silent Floor (Floor 3 or 5)", value: "silent" },
+    { label: "Conversational Floor (Floor 2 or 4)", value: "conversational" },
     { label: "Show All", value: "showall" },
 ]
 
@@ -68,6 +69,10 @@ const capacity = [
     { label: "Single Study", value: "single" },
     { label: "Group Study", value: "group" },
 ]
+
+const available_time = ["7:00am", "8:00am", "9:00am", "10:00am", "11:00am", "12:00pm",
+                        "1:00pm", "2:00pm", "3:00pm", "4:00pm", "5:00pm",
+                        "6:00pm","7:00pm", "8:00pm", "9:00pm", "10:00pm"]
 
 interface Room {
     id: string;
@@ -88,7 +93,14 @@ interface BookedRoom {
     room_number: string;
     start_time: Date;
     end_time: Date;
-} 
+}
+
+interface SelectedBooking {
+    room: Room;
+    times: string[];
+}
+
+const MAX_HOURS = 3;
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const months = [
@@ -101,15 +113,152 @@ export default function Home() {
     const [date, setDate] = useState<Date | undefined>(undefined)
 
     const [roomList, setRoomList] = useState<Room[]>()
-    const [bookedRoom, setBookedRoom] = useState<BookedRoom[]>()
+    const [bookedRooms, setBookedRooms] = useState<BookedRoom[]>()
 
-    function onSelectSlot(room: Room, time: string){
+    const [selection, setSelection] = useState<SelectedBooking | null>(null);
 
+    const fromTime = selection ? selection.times[0] : "";
+
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Compute the from and to time
+    const toTime = (() => {
+        if (!selection){
+            return "";
+        }
+
+        // Get the time of the last slot
+        const lastSlot = selection.times[selection.times.length - 1];
+
+        // Get the index of the last time slot
+        const lastIndex = available_time.indexOf(lastSlot);
+
+        // Return the next time
+        return lastIndex < available_time.length - 1
+            ? available_time[lastIndex + 1]
+            : "11:00pm";
+    })();
+
+    // We trigger this function every time the user selects a slot
+    // We cover 4 different scenarios
+    function onSelectSlot(room: Room, time: string) {
+        setSelection((prev) => {
+            // Only display the currently selected slot if:
+            // - It's user's first click
+            // OR
+            // - switched to a different room
+            if (!prev || prev.room.id !== room.id) {
+                return { room, times: [time] };
+            }
+
+            // If the user clicks on an already selected time slot, we unselect it
+            // If the user unselect the middle slot of a 3 hour block, trim everything from that slot onward. (Basically preventing split bookings)
+            if (prev.times.includes(time)) {
+                const position = prev.times.indexOf(time);
+
+                // Removing the first element if clicked it, otherwise trim the tails
+                const remaining = position === 0 ? prev.times.slice(1) : prev.times.slice(0, position);
+
+                // Basically if only one slot was selected, we return [] so we instead return null
+                return remaining.length > 0 ? { room, times: remaining } : null;
+            }
+
+            // Clicking an adjacent slot in the same room.
+            // We basically first verify that it's adjacent
+            // Then we basically check for 3 hour limit
+            const clickedIdx = available_time.indexOf(time);
+            const selectedIndices = prev.times.map((t) => available_time.indexOf(t)); // basically we calculate each time stamp into indices
+
+            // Find min and max of indices in the array
+            const minIdx = available_time.indexOf(prev.times[0]);
+            const maxIdx = available_time.indexOf(prev.times[prev.times.length - 1]);
+
+            if (prev.times.length < MAX_HOURS) {
+                // If clicked directly to the left, we put it at the front
+                if (clickedIdx === minIdx - 1) {
+                    return { room, times: [time, ...prev.times] };
+                }
+                // If clicked directly to the right, we put it at the end
+                if (clickedIdx === maxIdx + 1) {
+                    return { room, times: [...prev.times, time] };
+                }
+            }
+
+            // If user clicks on non-adjacent slots or already at max duration, then start fresh at clicked slot
+            return { room, times: [time] };
+        });
+    }
+
+    // Send selected time to supabase
+    async function submitTime(e: React.FormEvent){
+        e.preventDefault();
+
+        // Validate the user selected a slot(s) and a date
+        if (!selection || !date){
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        const startTime = convertTimeStamp(date, fromTime).toISOString();
+        const endTime = convertTimeStamp(date, toTime).toISOString();
+
+        // Send slot data to supabase
+        const { data, error } = await supabase
+            .from("userBookedRoom")
+            .insert({
+                    room_number: selection.room.room_number,
+                    start_time: startTime,
+                    end_time: endTime,
+            })
+            .select()
+            .single();
+
+        setIsSubmitting(false);
+
+        // Immediately update data into supabase
+        if(data) {
+            setBookedRooms((prev) => [...(prev ?? []), data]);
+        }
+
+        if(error){
+            console.error("Failed to send booking to supabase:", error);
+            return;
+        }
+    }
+
+    // Convert time (12:00am or 4:00pm to ISO date)
+    function convertTimeStamp(date: Date, time: string): Date {
+        // Extract the period (am vs pm)
+        const period = time.slice(-2).toLowerCase();
+
+        // Extract the hour and minute
+        const [hourString, minuteString] = time.slice(0, -2).split(":");
+
+        // Convert string to int
+        let hour = parseInt(hourString, 10);
+        const minute = parseInt(minuteString, 10);
+
+        // Convert to 24 hour format
+        if (period === "pm" && hour !== 12){
+            hour += 12;
+        }
+        if (period === "am" && hour === 12){
+            hour = 0;
+        }
+
+        // Set hour and minute to date
+        const result = new Date(date);
+        result.setHours(hour, minute, 0, 0);
+
+        return result;
     }
 
     useEffect(()=>{
         setDate(new Date())
 
+        // Fetch all the rooms from supabase to this application
         const fetchRooms = async () => {
             const { data, error } = await supabase
                 .from("room")
@@ -125,6 +274,7 @@ export default function Home() {
             }
         }
 
+        // Fetch all the booked rooms from supabase
         const fetchBookedRooms = async () => {
             const { data, error } = await supabase
                 .from("userBookedRoom")
@@ -136,7 +286,7 @@ export default function Home() {
             }
 
             if (data) {
-                setBookedRoom(data)
+                setBookedRooms(data)
             }
         }
         fetchRooms()
@@ -233,10 +383,10 @@ export default function Home() {
                         </PopoverContent>
                     </Popover>
                 </Field>
-                <Dialog>
-                    <form>
-                        <DialogTrigger render={<Button>Submit</Button>} />
-                        <DialogContent className="sm:max-w-sm">
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                    <DialogTrigger render={<Button disabled={!selection}>Submit</Button>} />
+                    <DialogContent className="sm:max-w-sm">
+                        <form onClick={submitTime}>
                             <DialogHeader>
                                 <DialogTitle>Confirm Booking</DialogTitle>
                                 <DialogDescription>
@@ -257,47 +407,47 @@ export default function Home() {
                                     <br></br>
                                     - Not to leave my personal belongings unattended.
                                     <br></br>
-                                    - To cancel any bookings I don’t intend to use. 
+                                    - To cancel any bookings I don’t intend to use.
                                     <br></br>
                                     <br></br>
                                     The Library is committed to creating and maintaining a safe, positive, and productive learning environment in which all persons treat each other with respect and courtesy. Anyone who refuses to comply with the Code of Conduct may be asked to leave the Library, and may in addition have some or all of their Library privileges revoked.
                                 </DialogDescription>
                             </DialogHeader>
-                        <FieldGroup>
-                            <Field>
-                                <Label htmlFor="name-1">Room</Label>
-                                <Input id="name-1" name="name" defaultValue="Room Number" />
-                            </Field>
-                            <Field>
-                                <Label htmlFor="username-1">From</Label>
-                                <Input id="username-1" name="username" defaultValue="From Time" />
-                            </Field>
-                            <Field>
-                                <Label htmlFor="username-1">To</Label>
-                                <Input id="username-1" name="username" defaultValue="To Time" />
-                            </Field>
-                        </FieldGroup>
-                        <DialogFooter>
-                            <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                            <Button type="submit">Confirm Booking</Button>
-                        </DialogFooter>
-                        </DialogContent>
-                    </form>
+                            <FieldGroup>
+                                <Field>
+                                    <Label htmlFor="name-1">Room</Label>
+                                    <Input id="name-1" name="name" value={selection?.room.room_number ?? ""} disabled/>
+                                </Field>
+                                <Field>
+                                    <Label htmlFor="username-1">From</Label>
+                                    <Input id="username-1" name="username" value={fromTime} disabled/>
+                                </Field>
+                                <Field>
+                                    <Label htmlFor="username-1">To</Label>
+                                    <Input id="username-1" name="username" value={toTime} disabled/>
+                                </Field>
+                            </FieldGroup>
+                            <DialogFooter>
+                                <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                                <Button type="submit" disabled={isSubmitting}>Confirm Booking</Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
                 </Dialog>
-                <Button className="bg-red-300 hover:bg-red-400" variant="outline"><FaRegTrashAlt/></Button>
+                <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={roomList} onSelectSlot={onSelectSlot}/>
+            <TimeTable rooms={roomList} bookedRooms={bookedRooms} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#1BBF00] inline-block" />
+                <span className="w-5 h-5 rounded-md bg-green-500 inline-block" />
                     Available
                 </div>
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#F5B800] inline-block" />
+                <span className="w-5 h-5 rounded-md bg-amber-500 inline-block" />
                     Your Booking
                 </div>
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#C40000] inline-block" />
+                <span className="w-5 h-5 rounded-md bg-red-500 inline-block" />
                     Unavailable/Padding
                 </div>
             </div>

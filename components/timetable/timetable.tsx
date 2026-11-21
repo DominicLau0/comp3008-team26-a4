@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-export interface Room {
+interface Room {
     id: string;
     room_number: string;
     capacity: string;
@@ -28,14 +28,32 @@ export interface Room {
     capacity_number: string;
 }
 
+// Need to add string as an option since supabase returns ISO date strings not as a Date object 
+interface BookedRoom {
+    id: string;
+    created_at: Date | string;
+    room_number: string;
+    start_time: Date | string;
+    end_time: Date | string;
+}
+
+interface SelectedBooking {
+    room: Room;
+    times: string[];
+}
+
 interface TableData{
     rooms?: Room[];
+    bookedRooms?: BookedRoom[];
+    selectedDate?: Date;
+    selection: SelectedBooking | null;
     onSelectSlot: (room: Room, time: string) => void;
+    convertTimeStamp: (date: Date, time: string) => Date;
 }
 
 const available_time = ["7:00am", "8:00am", "9:00am", "10:00am", "11:00am", "12:00pm", "1:00pm", "2:00pm", "3:00pm", "4:00pm", "5:00pm", "6:00pm", "7:00pm", "8:00pm", "9:00pm", "10:00pm"]
 
-export function TimeTable({rooms = [], onSelectSlot}: TableData) {
+export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection, onSelectSlot, convertTimeStamp}: TableData) {
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
     const toggleGroup = (category: string) => {
@@ -45,12 +63,15 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
         }))
     }
 
+    // Group data into categories (Silent floor vs conversational floor)
     const groupedRooms = useMemo(() => {
         return Object.groupBy(
             rooms,
             (room) => room.category || "Other Spaces"
         );
     }, [rooms]);
+
+
 
     return(
         <div className="my-4 h-120 overflow-auto rounded-md bg-white">
@@ -91,7 +112,6 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                                         <button
                                             type="button"
                                             onClick={() => toggleGroup(category)}
-                                            aria-expanded={isGroupOpen}
                                             className="flex w-full items-center py-3 text-left font-bold"
                                         >
                                             <span className="sticky left-4 inline-flex items-center gap-2">
@@ -115,23 +135,26 @@ export function TimeTable({rooms = [], onSelectSlot}: TableData) {
                                                     </div>
                                                 </TableCell>
                                             
-                                                {available_time.map((time) => (
-                                                    <TableCell key={time} className="border-r p-1 last:border-r-0">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => onSelectSlot?.(room, time)}
-                                                        aria-label={`Book ${room.room_number} at ${time}`}
-                                                        className="h-10 w-full rounded bg-emerald-100 transition-colors hover:bg-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                                                    />
-                                                    </TableCell>
-                                                ))}
+                                                {available_time.map((time) => {
+                                                    const isSelected = selection?.room.id === room.id && selection.times.includes(time);
+
+                                                    return (
+                                                        <TableCell key={time} className="border-r p-1 last:border-r-0">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onSelectSlot(room, time)}
+                                                                className={`h-10 w-full rounded transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 ${
+                                                                    isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
+                                                                }`}
+                                                            />
+                                                        </TableCell>
+                                                )})}
                                             </TableRow>
                                         ))
                                     }
                                 </Fragment>
                             )
-                        })
-                    )}
+                        }))}
                 </TableBody>
             </table>
         </div>

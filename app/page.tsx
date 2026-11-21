@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import Image from "next/image";
 import logo from '/public/carleton-logo.png'
@@ -53,12 +53,13 @@ const location = [
 ]
 
 const category = [
+    { label: "Show All", value: "showall" },
     { label: "Silent Floor (Floor 3 or 5)", value: "silent" },
     { label: "Conversational Floor (Floor 2 or 4)", value: "conversational" },
-    { label: "Show All", value: "showall" },
 ]
 
 const amenities = [
+    { label: "All Amenities", value: "all" },
     { label: "Window", value: "window" },
     { label: "Armrest", value: "armrest" },
     { label: "Power Outlet", value: "poweroutlet" },
@@ -122,6 +123,11 @@ export default function Home() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const [selectedLocation, setSelectedLocation] = useState("library")
+    const [selectedCategory, setSelectedCategory] = useState("showall")
+    const [selectedAmenity, setSelectedAmenity] = useState("all")
+    const [selectedCapacity, setSelectedCapacity] = useState("all")
+
     // Compute the from and to time
     const toTime = (() => {
         if (!selection){
@@ -139,6 +145,25 @@ export default function Home() {
             ? available_time[lastIndex + 1]
             : "11:00pm";
     })();
+
+    //Filter room based on criteria
+    const filteredRooms = useMemo(() => {
+        if(!roomList){
+            return [];
+        }
+
+        return roomList.filter((room) => {
+            const matchesLocation = selectedLocation === "all" || room.location?.toLowerCase().includes(selectedLocation.toLowerCase());
+
+            const matchesCategory = selectedCategory === "showall" || room.category?.toLowerCase().includes(selectedCategory.toLowerCase());
+
+            const matchesAmenity = selectedAmenity === "all" || (selectedAmenity === "window" && room.has_window) || (selectedAmenity === "armrest" && room.has_armrests) || (selectedAmenity === "poweroutlet" && room.has_power);
+
+            const matchesCapacity = selectedCapacity === "all" || room.capacity?.toLowerCase().includes(selectedCapacity.toLowerCase());
+
+            return matchesLocation && matchesCategory && matchesAmenity && matchesCapacity;
+        });
+    }, [roomList, selectedLocation, selectedCategory, selectedAmenity, selectedCapacity]);
 
     // We trigger this function every time the user selects a slot
     // We cover 4 different scenarios
@@ -307,7 +332,11 @@ export default function Home() {
             <div className="flex flex-wrap items-center my-3">
                 <div className="flex-1 flex items-center justify-center gap-3">
                     <p className="font-bold text-xl whitespace-nowrap">Location</p>
-                    <NativeSelect>
+                    <NativeSelect value={selectedLocation}
+                        onChange={(e) => {
+                            setSelectedLocation(e.target.value);
+                            setSelection(null);
+                        }}>
                         {location.map((item) => (
                             <NativeSelectOption key={item.value} value={item.value}>
                                 {item.label}
@@ -318,7 +347,10 @@ export default function Home() {
 
                 <div className="flex-1 flex items-center justify-center gap-3">
                     <p className="font-bold text-xl whitespace-nowrap">Category</p>
-                    <NativeSelect>
+                    <NativeSelect onChange={(e) => {
+                        setSelectedCategory(e.target.value);
+                        setSelection(null);
+                    }}>
                         {category.map((item) => (
                             <NativeSelectOption key={item.value} value={item.value}>
                                 {item.label}
@@ -329,7 +361,11 @@ export default function Home() {
 
                 <div className="flex-1 flex items-center justify-center gap-3">
                     <p className="font-bold text-xl whitespace-nowrap">Amenities</p>
-                    <NativeSelect>
+                    <NativeSelect value={selectedAmenity}
+                        onChange={(e) => {
+                            setSelectedAmenity(e.target.value);
+                            setSelection(null);
+                        }}>
                         {amenities.map((item) => (
                             <NativeSelectOption key={item.value} value={item.value}>
                                 {item.label}
@@ -340,7 +376,11 @@ export default function Home() {
 
                 <div className="flex-1 flex items-center justify-center gap-3">
                     <p className="font-bold text-xl whitespace-nowrap">Capacity</p>
-                    <NativeSelect>
+                    <NativeSelect value={selectedCapacity}
+                        onChange={(e) => {
+                            setSelectedCapacity(e.target.value);
+                            setSelection(null);
+                        }}>
                         {capacity.map((item) => (
                             <NativeSelectOption key={item.value} value={item.value}>
                                 {item.label}
@@ -438,7 +478,7 @@ export default function Home() {
                 </Dialog>
                 <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={roomList} bookedRooms={bookedRooms} selectedDate={date} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
+            <TimeTable rooms={filteredRooms} bookedRooms={bookedRooms} selectedDate={date} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-md bg-green-500 inline-block" />
@@ -453,6 +493,11 @@ export default function Home() {
                     Unavailable/Padding
                 </div>
             </div>
+            {selection && date && (
+                <p className="my-4 text-center text-lg font-medium">
+                    Room: {selection.room.room_number}: {fromTime}-{toTime} {formattedDate}
+                </p>
+            )}
         </div>
     );
 }

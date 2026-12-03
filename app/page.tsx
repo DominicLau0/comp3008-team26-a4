@@ -115,6 +115,7 @@ export default function Home() {
 
     const [roomList, setRoomList] = useState<Room[]>()
     const [bookedRooms, setBookedRooms] = useState<BookedRoom[]>()
+    const [userBookedRooms, setUserBookedRooms] = useState<BookedRoom[]>()
 
     const [selection, setSelection] = useState<SelectedBooking | null>(null);
 
@@ -244,7 +245,8 @@ export default function Home() {
 
         // Immediately update data into supabase
         if(data) {
-            setBookedRooms((prev) => [...(prev ?? []), data]);
+            setUserBookedRooms(bookedRooms)
+            setUserBookedRooms((prev) => [...(prev ?? []), data])
         }
 
         if(error){
@@ -453,6 +455,8 @@ export default function Home() {
                                     <br></br>
                                     <br></br>
                                     The Library is committed to creating and maintaining a safe, positive, and productive learning environment in which all persons treat each other with respect and courtesy. Anyone who refuses to comply with the Code of Conduct may be asked to leave the Library, and may in addition have some or all of their Library privileges revoked.
+                                    <br></br>
+                                    <br></br>
                                 </DialogDescription>
                             </DialogHeader>
                             <FieldGroup>
@@ -478,24 +482,36 @@ export default function Home() {
                 </Dialog>
                 <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/></Button>
             </div>
-            <TimeTable rooms={filteredRooms} bookedRooms={bookedRooms} selectedDate={date} selection={selection} onSelectSlot={onSelectSlot} convertTimeStamp={convertTimeStamp}/>
+            <TimeTable
+                rooms={filteredRooms}
+                bookedRooms={bookedRooms}
+                userBookedRooms={userBookedRooms}
+                selectedDate={date}
+                selection={selection}
+                onSelectSlot={onSelectSlot}
+                convertTimeStamp={convertTimeStamp}
+            />
             <div className="flex items-center justify-center gap-6 font-medium">
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-green-500 inline-block" />
-                    Available
+                    <span className="w-5 h-5 rounded-md bg-green-500 inline-block" />
+                        Available
                 </div>
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-amber-500 inline-block" />
-                    Your Booking
+                    <span className="w-5 h-5 rounded-md bg-amber-500 inline-block" />
+                        Selected Booking
                 </div>
                 <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-red-500 inline-block" />
-                    Unavailable/Padding
+                    <span className="w-5 h-5 rounded-md bg-red-500 inline-block" />
+                        Unavailable
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-md bg-purple-500 inline-block" />
+                        Your Booked Room
                 </div>
             </div>
             {selection && date && (
                 <p className="my-4 text-center text-lg font-medium">
-                    Room: {selection.room.room_number}: {fromTime}-{toTime} {formattedDate}
+                    Room {selection.room.room_number}: {fromTime}-{toTime} {formattedDate}
                 </p>
             )}
         </div>

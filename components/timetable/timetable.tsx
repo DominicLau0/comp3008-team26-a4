@@ -45,6 +45,7 @@ interface SelectedBooking {
 interface TableData{
     rooms?: Room[];
     bookedRooms?: BookedRoom[];
+    userBookedRooms?: BookedRoom[];
     selectedDate?: Date;
     selection: SelectedBooking | null;
     onSelectSlot: (room: Room, time: string) => void;
@@ -53,7 +54,7 @@ interface TableData{
 
 const available_time = ["7:00am", "8:00am", "9:00am", "10:00am", "11:00am", "12:00pm", "1:00pm", "2:00pm", "3:00pm", "4:00pm", "5:00pm", "6:00pm", "7:00pm", "8:00pm", "9:00pm", "10:00pm"]
 
-export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection, onSelectSlot, convertTimeStamp}: TableData) {
+export function TimeTable({rooms = [], bookedRooms = [], userBookedRooms = [], selectedDate, selection, onSelectSlot, convertTimeStamp}: TableData) {
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
     const toggleGroup = (category: string) => {
@@ -81,6 +82,27 @@ export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection
         const slotEnd = slotStart + 60 * 60 * 1000; // 1 hour in ms
 
         return bookedRooms.some((booking) => {
+            if (booking.room_number !== roomNumber){
+                return false;
+            }
+
+            const bookingStart = new Date(booking.start_time).getTime();
+            const bookingEnd = new Date(booking.end_time).getTime();
+
+            return slotStart < bookingEnd && slotEnd > bookingStart;
+        });
+    };
+
+    // Check if a specific 1-hour room slot overlaps with any existing booking
+    const userCurrentlyBookedRoom = (roomNumber: string, time: string): boolean => {
+        if(!selectedDate){
+            return false;
+        }
+
+        const slotStart = convertTimeStamp(selectedDate, time).getTime();
+        const slotEnd = slotStart + 60 * 60 * 1000; // 1 hour in ms
+
+        return userBookedRooms.some((booking) => {
             if (booking.room_number !== roomNumber){
                 return false;
             }
@@ -156,6 +178,7 @@ export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection
                                             
                                                 {available_time.map((time) => {
                                                     const isBooked = isSlotBooked(room.room_number, time);
+                                                    const allUserCurrentlyBookedRoom = userCurrentlyBookedRoom(room.room_number, time)
                                                     const isSelected = !isBooked && selection?.room.id === room.id && selection.times.includes(time);
 
                                                     return (
@@ -165,7 +188,7 @@ export function TimeTable({rooms = [], bookedRooms = [], selectedDate, selection
                                                                 disabled={isBooked}
                                                                 onClick={() => onSelectSlot(room, time)}
                                                                 className={`h-10 w-full rounded transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 ${
-                                                                    isBooked ? "bg-red-500 cursor-not-allowed" : isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
+                                                                    isBooked ? "bg-red-500 cursor-not-allowed" : allUserCurrentlyBookedRoom? "bg-purple-400 hover:bg-purple-500": isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
                                                                 }`}
                                                             />
                                                         </TableCell>

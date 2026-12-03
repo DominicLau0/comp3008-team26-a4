@@ -59,7 +59,6 @@ const category = [
 ]
 
 const amenities = [
-    { label: "All Amenities", value: "all" },
     { label: "Window", value: "window" },
     { label: "Armrest", value: "armrest" },
     { label: "Power Outlet", value: "poweroutlet" },
@@ -126,7 +125,7 @@ export default function Home() {
 
     const [selectedLocation, setSelectedLocation] = useState("library")
     const [selectedCategory, setSelectedCategory] = useState("showall")
-    const [selectedAmenity, setSelectedAmenity] = useState("all")
+    const [selectedAmenities, setSelectedAmenities] = useState<string[]>([])
     const [selectedCapacity, setSelectedCapacity] = useState("all")
 
     const [bookingMessage, setBookingMessage] = useState<string | null>(null);
@@ -160,13 +159,24 @@ export default function Home() {
 
             const matchesCategory = selectedCategory === "showall" || room.category?.toLowerCase().includes(selectedCategory.toLowerCase());
 
-            const matchesAmenity = selectedAmenity === "all" || (selectedAmenity === "window" && room.has_window) || (selectedAmenity === "armrest" && room.has_armrests) || (selectedAmenity === "poweroutlet" && room.has_power);
+            const matchesAmenities = selectedAmenities.every((amenity) => {
+                if (amenity === "window"){
+                    return room.has_window;
+                }
+                if (amenity === "armrest"){
+                    return room.has_armrests;
+                }
+                if (amenity === "poweroutlet"){
+                    return room.has_power;
+                }
 
+                return true;
+            });
             const matchesCapacity = selectedCapacity === "all" || room.capacity?.toLowerCase().includes(selectedCapacity.toLowerCase());
 
-            return matchesLocation && matchesCategory && matchesAmenity && matchesCapacity;
+            return matchesLocation && matchesCategory && matchesAmenities && matchesCapacity;
         });
-    }, [roomList, selectedLocation, selectedCategory, selectedAmenity, selectedCapacity]);
+    }, [roomList, selectedLocation, selectedCategory, selectedAmenities, selectedCapacity]);
 
     // We trigger this function every time the user selects a slot
     // We cover 4 different scenarios
@@ -380,18 +390,70 @@ export default function Home() {
                 </div>
 
                 <div className="flex-1 flex items-center justify-center gap-3">
-                    <p className="font-bold text-xl whitespace-nowrap">Amenities</p>
-                    <NativeSelect value={selectedAmenity}
-                        onChange={(e) => {
-                            setSelectedAmenity(e.target.value);
-                            setSelection(null);
-                        }}>
-                        {amenities.map((item) => (
-                            <NativeSelectOption key={item.value} value={item.value}>
-                                {item.label}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    <p className="font-bold text-xl whitespace-nowrap">
+                        Amenities
+                    </p>
+
+                    <Popover>
+                        <PopoverTrigger
+                            render={
+                                <Button variant="outline" className="w-full justify-between font-normal">
+                                    {selectedAmenities.length === 0 ? "All Amenities" : `${selectedAmenities.length} Selected`}
+                                </Button>
+                            }
+                        />
+
+                        <PopoverContent align="start" className="w-56 p-3">
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <p className="font-semibold text-sm">
+                                        Select Amenities
+                                    </p>
+
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                            setSelectedAmenities([]);
+                                            setSelection(null);
+                                        }}
+                                    >
+                                        Clear
+                                    </Button>
+                                </div>
+
+                                {amenities.map((item) => (
+                                    <label
+                                        key={item.value}
+                                        className="flex items-center gap-2 text-sm cursor-pointer"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedAmenities.includes(item.value)}
+                                            onChange={(e) => {
+                                                const checked = e.target.checked;
+
+                                                setSelectedAmenities((prev) =>
+                                                    checked
+                                                        ? [...prev, item.value]
+                                                        : prev.filter(
+                                                            (value) => value !== item.value
+                                                        )
+                                                );
+
+                                                setSelection(null);
+                                            }}
+                                            className="h-4 w-4 accent-primary"
+                                        />
+
+                                        {item.label}
+                                    </label>
+                                ))}
+
+                            </div>
+                        </PopoverContent>
+                    </Popover>
                 </div>
 
                 <div className="flex-1 flex items-center justify-center gap-3">

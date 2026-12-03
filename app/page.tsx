@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 
 import { FaRegTrashAlt } from "react-icons/fa";
 
-import { InfoIcon } from "lucide-react"
+import { InfoIcon, CalendarDays } from "lucide-react"
 
 import { Label } from "@/components/ui/label"
 
@@ -129,6 +129,8 @@ export default function Home() {
     const [selectedAmenity, setSelectedAmenity] = useState("all")
     const [selectedCapacity, setSelectedCapacity] = useState("all")
 
+    const [bookingMessage, setBookingMessage] = useState<string | null>(null);
+
     // Compute the from and to time
     const toTime = (() => {
         if (!selection){
@@ -216,42 +218,58 @@ export default function Home() {
         });
     }
 
-    // Send selected time to supabase
-    async function submitTime(e: React.FormEvent){
+    async function submitTime(e: React.FormEvent) {
         e.preventDefault();
 
-        // Validate the user selected a slot(s) and a date
-        if (!selection || !date){
+        if (!selection || !date) {
             return;
         }
 
         setIsSubmitting(true);
+        setBookingMessage(null);
 
-        const startTime = convertTimeStamp(date, fromTime).toISOString();
-        const endTime = convertTimeStamp(date, toTime).toISOString();
+        const bookedRoom = selection.room.room_number;
+        const bookedFrom = fromTime;
+        const bookedTo = toTime;
+        const bookedDate = formattedDate;
 
-        // Send slot data to supabase
-        const { data, error } = await supabase
-            .from("userBookedRoom")
-            .insert({
-                    room_number: selection.room.room_number,
+        try {
+            const startTime = convertTimeStamp(date, fromTime).toISOString();
+            const endTime = convertTimeStamp(date, toTime).toISOString();
+
+            const { data, error } = await supabase
+                .from("userBookedRoom")
+                .insert({
+                    room_number: bookedRoom,
                     start_time: startTime,
                     end_time: endTime,
-            })
-            .select()
-            .single();
+                })
+                .select()
+                .single();
 
-        setIsSubmitting(false);
+            if (error || !data) {
+                console.error("Failed to book room:", error);
+                return;
+            }
 
-        // Immediately update data into supabase
-        if(data) {
-            setUserBookedRooms(bookedRooms)
-            setUserBookedRooms((prev) => [...(prev ?? []), data])
-        }
+            // Update the user's bookings
+            setUserBookedRooms((prev) => [...(prev ?? []), data]);
 
-        if(error){
-            console.error("Failed to send booking to supabase:", error);
-            return;
+            // Close the confirmation popup
+            setDialogOpen(false);
+
+            // Display success message
+            setBookingMessage(
+                `Room ${bookedRoom} has been successfully booked for ${bookedDate}, ${bookedFrom} - ${bookedTo}.`
+            );
+
+            // Clear the current selection
+            setSelection(null);
+
+        } catch (error) {
+            console.error("Booking failed:", error);
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -328,7 +346,7 @@ export default function Home() {
     return (
         <div className="mx-10">
             <div className="flex items-center gap-4 my-1">
-                <Image src={logo} className="w-30 h-auto" alt="Carleton University Logo"/>
+                <Image src={logo} className="w-25 h-auto" alt="Carleton University Logo"/>
                 <p className="text-2xl">MacOdrum Library</p>
             </div>
             <div className="flex flex-wrap items-center my-3">
@@ -408,10 +426,10 @@ export default function Home() {
                 </AlertDescription>
             </Alert>
             <p className="font-bold text-xl">{formattedDate}</p>
-            <div className="flex">
-                <Field className="w-44">
+            <div className="flex w-full items-center gap-2">
+                <Field className="w-auto">
                     <Popover open={open} onOpenChange={setOpen}>
-                        <PopoverTrigger render={<Button variant="outline" id="date" className="justify-start font-normal">{date ? date.toLocaleDateString() : "Go To Date"}</Button>} />
+                        <PopoverTrigger render={<Button id="date" className="justify-start font-normal"><CalendarDays/>Select Date</Button>} />
                         <PopoverContent className="w-auto overflow-hidden p-0" align="start">
                         <Calendar
                             mode="single"
@@ -427,61 +445,73 @@ export default function Home() {
                         </PopoverContent>
                     </Popover>
                 </Field>
-                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                    <DialogTrigger render={<Button disabled={!selection}>Submit</Button>} />
-                    <DialogContent className="sm:max-w-sm">
-                        <form onSubmit={submitTime}>
-                            <DialogHeader>
-                                <DialogTitle>Confirm Booking</DialogTitle>
-                                <DialogDescription>
-                                    Library Study Rooms: Terms & Conditions
+                <div className="ml-auto flex items-center gap-2">
+                    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                        <DialogTrigger render={<Button disabled={!selection}>Submit Booking</Button>} />
+                        <DialogContent className="sm:max-w-sm">
+                            <form onSubmit={submitTime}>
+                                <DialogHeader>
+                                    <DialogTitle>Confirm Booking</DialogTitle>
+                                    <DialogDescription>
+                                        Library Study Rooms: Terms & Conditions
 
-                                    <br></br>
-                                    <br></br>
-                                    By booking this room, I agree:
+                                        <br></br>
+                                        <br></br>
+                                        By booking this room, I agree:
 
-                                    <br></br>
-                                    - To follow the Library Code of Conduct.
-                                    <br></br>
-                                    - That no more than the number of people indicated in the room capacity are in the room at any time
-                                    <br></br>
-                                    - To keep conversations or meetings at a modest volume, as study rooms are not soundproof.
-                                    <br></br>
-                                    - To clear the room when I leave, placing any garbage or recycling in the bins provided.
-                                    <br></br>
-                                    - Not to leave my personal belongings unattended.
-                                    <br></br>
-                                    - To cancel any bookings I don’t intend to use.
-                                    <br></br>
-                                    <br></br>
-                                    The Library is committed to creating and maintaining a safe, positive, and productive learning environment in which all persons treat each other with respect and courtesy. Anyone who refuses to comply with the Code of Conduct may be asked to leave the Library, and may in addition have some or all of their Library privileges revoked.
-                                    <br></br>
-                                    <br></br>
-                                </DialogDescription>
-                            </DialogHeader>
-                            <FieldGroup>
-                                <Field>
-                                    <Label htmlFor="name-1">Room</Label>
-                                    <Input id="name-1" name="name" value={selection?.room.room_number ?? ""} disabled/>
-                                </Field>
-                                <Field>
-                                    <Label htmlFor="username-1">From</Label>
-                                    <Input id="username-1" name="username" value={fromTime} disabled/>
-                                </Field>
-                                <Field>
-                                    <Label htmlFor="username-1">To</Label>
-                                    <Input id="username-1" name="username" value={toTime} disabled/>
-                                </Field>
-                            </FieldGroup>
-                            <DialogFooter>
-                                <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                                <Button type="submit" disabled={isSubmitting}>Confirm Booking</Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
-                <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/></Button>
+                                        <br></br>
+                                        - To follow the Library Code of Conduct.
+                                        <br></br>
+                                        - That no more than the number of people indicated in the room capacity are in the room at any time
+                                        <br></br>
+                                        - To keep conversations or meetings at a modest volume, as study rooms are not soundproof.
+                                        <br></br>
+                                        - To clear the room when I leave, placing any garbage or recycling in the bins provided.
+                                        <br></br>
+                                        - Not to leave my personal belongings unattended.
+                                        <br></br>
+                                        - To cancel any bookings I don’t intend to use.
+                                        <br></br>
+                                        <br></br>
+                                        The Library is committed to creating and maintaining a safe, positive, and productive learning environment in which all persons treat each other with respect and courtesy. Anyone who refuses to comply with the Code of Conduct may be asked to leave the Library, and may in addition have some or all of their Library privileges revoked.
+                                        <br></br>
+                                        <br></br>
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <FieldGroup>
+                                    <Field>
+                                        <Label htmlFor="name-1">Room</Label>
+                                        <Input id="name-1" name="name" value={selection?.room.room_number ?? ""} disabled/>
+                                    </Field>
+                                    <Field>
+                                        <Label htmlFor="username-1">From</Label>
+                                        <Input id="username-1" name="username" value={fromTime} disabled/>
+                                    </Field>
+                                    <Field>
+                                        <Label htmlFor="username-1">To</Label>
+                                        <Input id="username-1" name="username" value={toTime} disabled/>
+                                    </Field>
+                                </FieldGroup>
+                                <DialogFooter>
+                                    <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                                    <Button type="submit" disabled={isSubmitting}>
+                                        {isSubmitting ? "Booking..." : "Confirm Booking"}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        </DialogContent>
+                    </Dialog>
+                    <Button className="bg-red-300 hover:bg-red-400" onClick={() => setSelection(null)} variant="outline"><FaRegTrashAlt/>Clear Selected Booking</Button>
+                </div>
             </div>
+            {bookingMessage && (
+                <Alert className="my-3 border-green-200 bg-green-50 text-green-900">
+                    <AlertTitle>Booking Confirmed!</AlertTitle>
+                    <AlertDescription>
+                        {bookingMessage}
+                    </AlertDescription>
+                </Alert>
+            )}
             <TimeTable
                 rooms={filteredRooms}
                 bookedRooms={bookedRooms}

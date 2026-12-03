@@ -188,7 +188,7 @@ export function TimeTable({rooms = [], bookedRooms = [], userBookedRooms = [], s
                                                                 disabled={isBooked}
                                                                 onClick={() => onSelectSlot(room, time)}
                                                                 className={`h-10 w-full rounded transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 ${
-                                                                    isBooked ? "bg-red-500 cursor-not-allowed" : allUserCurrentlyBookedRoom? "bg-purple-400 hover:bg-purple-500": isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
+                                                                    isBooked ? "bg-red-500 cursor-not-allowed" : allUserCurrentlyBookedRoom? "bg-purple-400 cursor-not-allowed": isSelected? "bg-amber-400 hover:bg-amber-500" : "bg-green-300 hover:bg-green-500"
                                                                 }`}
                                                             />
                                                         </TableCell>
